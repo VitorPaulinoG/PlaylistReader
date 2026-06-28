@@ -1,0 +1,6 @@
+playlist:
+  name: "Playlist Invalida"
+  tracks:
+    - title: "Faixa com indentacao quebrada"
+    artists: ["Artista Quebrado"]
+   album: "Album Quebrado"

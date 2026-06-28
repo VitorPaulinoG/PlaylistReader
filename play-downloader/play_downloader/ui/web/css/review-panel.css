@@ -1,0 +1,102 @@
+/*
+ * review-panel.css
+ *
+ * Estilo do painel F (Revisao) da aba "Download Automatizado" (task-019):
+ * candidato atual (titulo/URL/canal/duracao/score/motivos) + os 4 botoes de
+ * decisao (Confirmar/Proximo/Melhorar Busca/Pular - NUNCA Abortar, BR-005).
+ * CSS puro, sem framework (DA-12 em agents/plan.md).
+ *
+ * O painel reaproveita as classes genericas de `.panel`/`.panel__heading`/
+ * `.button*` definidas em `automated-download.css` - este arquivo cobre
+ * apenas as classes especificas do conteudo interno do painel F
+ * (".review-panel__*").
+ */
+
+.panel--review {
+  border-color: var(--color-primary);
+}
+
+.review-panel__track-title {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+
+.review-panel__position {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  margin: 0 0 var(--spacing-md);
+}
+
+.review-panel__details {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: auto 1fr;
+  margin: 0 0 var(--spacing-md);
+}
+
+.review-panel__detail-row {
+  display: contents;
+}
+
+.review-panel__details dt {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.review-panel__details dd {
+  font-size: 0.9rem;
+  margin: 0;
+  word-break: break-word;
+}
+
+.review-panel__reasons {
+  margin-bottom: var(--spacing-md);
+}
+
+.review-panel__reasons-heading {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.review-panel__reasons-list {
+  list-style: disc;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.review-panel__reasons-list li {
+  font-size: 0.85rem;
+  margin-bottom: 0.15rem;
+}
+
+.review-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.review-panel__url-input {
+  background: none;
+  border: none;
+  border-bottom: 1px dashed var(--color-border);
+  color: var(--color-primary);
+  cursor: text;
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 0;
+  user-select: text;
+  width: 100%;
+}
+
+.review-panel__url-input:focus {
+  border-bottom-color: var(--color-primary);
+  outline: none;
+}

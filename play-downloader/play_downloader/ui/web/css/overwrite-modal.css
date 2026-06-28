@@ -1,0 +1,62 @@
+/*
+ * overwrite-modal.css
+ *
+ * Estilo do Modal de Overwrite (task-019, agents/spec.md Secao 9, BR-003):
+ * exibido quando um arquivo de destino ja existe e o usuario precisa
+ * decidir entre substituir, nao substituir, ou marcar "sempre substituir
+ * nesta execucao". CSS puro, sem framework (DA-12 em agents/plan.md).
+ *
+ * Reaproveita `.checkbox-field`/`.button*` de `automated-download.css` -
+ * este arquivo cobre apenas o overlay e o dialogo do modal
+ * (".overwrite-modal__*").
+ */
+
+.overwrite-modal {
+  align-items: center;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  left: 0;
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 100;
+}
+
+.overwrite-modal__backdrop {
+  background-color: rgba(15, 18, 26, 0.5);
+  bottom: 0;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.overwrite-modal__dialog {
+  background-color: var(--color-surface);
+  border-radius: 0.5rem;
+  box-shadow: 0 0.5rem 1.5rem rgba(15, 18, 26, 0.25);
+  max-width: 28rem;
+  padding: var(--spacing-lg);
+  position: relative;
+  width: calc(100% - 2 * var(--spacing-lg));
+}
+
+.overwrite-modal__heading {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 var(--spacing-md);
+}
+
+.overwrite-modal__message {
+  font-size: 0.9rem;
+  margin: 0 0 var(--spacing-md);
+  word-break: break-word;
+}
+
+.overwrite-modal__actions {
+  display: flex;
+  gap: var(--spacing-sm);
+  justify-content: flex-end;
+  margin-top: var(--spacing-md);
+}

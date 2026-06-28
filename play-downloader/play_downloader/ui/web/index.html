@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>play-downloader</title>
+  <link rel="stylesheet" href="css/shell.css" />
+  <link rel="stylesheet" href="css/automated-download.css" />
+  <link rel="stylesheet" href="css/review-panel.css" />
+  <link rel="stylesheet" href="css/overwrite-modal.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Painel A: header/nav de abas do shell. -->
+    <header class="app-shell__header">
+      <nav class="tab-nav" aria-label="Navegacao principal">
+        <button
+          type="button"
+          class="tab-nav__tab tab-nav__tab--active"
+          data-tab="automated-download"
+          role="tab"
+          aria-selected="true"
+          aria-controls="tab-panel-automated-download"
+          id="tab-automated-download"
+        >
+          Download Automatizado
+        </button>
+        <button
+          type="button"
+          class="tab-nav__tab"
+          data-tab="manual-download"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-panel-manual-download"
+          id="tab-manual-download"
+        >
+          Download Manual
+        </button>
+        <button
+          type="button"
+          class="tab-nav__tab"
+          data-tab="review-playlist"
+          role="tab"
+          aria-selected="false"
+          aria-controls="tab-panel-review-playlist"
+          id="tab-review-playlist"
+        >
+          Revisar Playlist
+        </button>
+      </nav>
+    </header>
+
+    <main class="app-shell__content">
+      <!--
+        Secao "Download Automatizado" - ativa por padrao ao carregar a
+        pagina (classe "tab-panel--active" + ausencia do atributo "hidden"),
+        sem depender de JS para o estado inicial.
+
+        Estrutura de containers de paineis B-F (task-017 cria o esqueleto;
+        task-018 popula B/C/D/E; task-019 popula F):
+          - #panel-b: input de arquivo YAML + input de diretorio de destino
+            + area de erro inline (estado Error do painel B)
+          - #panel-c: nome da playlist (editavel) + tabela de faixas do YAML
+            + estados loading/empty/dados
+          - #panel-d: configuracao (Busca Heuristica/Paginacao) + botoes
+            Iniciar/Abortar + tabela de progresso
+          - #panel-e: 4 contadores de resumo (Baixadas/Puladas/Nao
+            Resolvidas/Falhas)
+          - #panel-f: painel de Revisao condicional (candidato atual +
+            botoes Confirmar/Proximo/Melhorar Busca/Pular) - oculto por
+            padrao, populado por review-panel.js (task-026)
+        O modal de Overwrite (#overwrite-modal, ver agents/spec.md Secao 9)
+        e um elemento de overlay irmao desta <section>, fora dos paineis
+        B-F - populado por overwrite-modal.js (task-027).
+      -->
+      <section
+        class="tab-panel tab-panel--active"
+        data-tab-panel="automated-download"
+        id="tab-panel-automated-download"
+        role="tabpanel"
+        aria-labelledby="tab-automated-download"
+      >
+        <div class="automated-download-layout">
+        <div class="automated-download-layout__main">
+        <!--
+          Painel B: selecao do YAML de playlist + diretorio de destino.
+          Os botoes "Selecionar YAML"/"Selecionar diretorio" sao ligados a
+          pywebview.api.choose_yaml_file()/choose_output_dir() pela task-025
+          (nenhum handler de evento inline e adicionado aqui).
+        -->
+        <section id="panel-b" class="panel panel--source" aria-labelledby="panel-b-heading">
+          <h2 id="panel-b-heading" class="panel__heading">Playlist e destino</h2>
+
+          <div class="form-field">
+            <label class="form-field__label" for="yaml-path-input">Arquivo YAML da playlist</label>
+            <div class="form-field__row">
+              <input
+                type="text"
+                id="yaml-path-input"
+                class="form-field__input"
+                name="yaml-path"
+                placeholder="Nenhum arquivo selecionado"
+                readonly
+              />
+              <button type="button" id="choose-yaml-button" class="button button--secondary">
+                Selecionar YAML
+              </button>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="form-field__label" for="output-dir-input">Diretorio de destino</label>
+            <div class="form-field__row">
+              <input
+                type="text"
+                id="output-dir-input"
+                class="form-field__input"
+                name="output-dir"
+                placeholder="Nenhum diretorio selecionado"
+                readonly
+              />
+              <button type="button" id="choose-output-dir-button" class="button button--secondary">
+                Selecionar diretorio
+              </button>
+            </div>
+          </div>
+
+          <!-- Estado Error do painel B (agents/spec.md Secao 9) - oculto por padrao. -->
+          <p id="panel-b-error" class="panel__error is-hidden" role="alert"></p>
+        </section>
+
+        <!--
+          Painel C: nome editavel da playlist + tabela somente leitura das
+          faixas do YAML. 3 estados alternantes (loading/empty/dados),
+          controlados via classe ".is-hidden" pelo JS da task-025. Nenhum
+          dos 3 blocos e exibido no carregamento inicial da pagina (nenhum
+          YAML foi carregado ainda) - estado neutro inicial documentado
+          abaixo, em panel-c-idle.
+        -->
+        <section id="panel-c" class="panel panel--playlist" aria-labelledby="panel-c-heading">
+          <h2 id="panel-c-heading" class="panel__heading">Playlist</h2>
+
+          <div class="form-field">
+            <label class="form-field__label" for="playlist-name-input">Nome da playlist</label>
+            <input
+              type="text"
+              id="playlist-name-input"
+              class="form-field__input"
+              name="playlist-name"
+              placeholder="Nome da playlist"
+            />
+          </div>
+
+          <!-- Estado neutro inicial: nenhum YAML carregado ainda. -->
+          <p id="panel-c-idle" class="panel__placeholder">
+            Selecione um arquivo YAML para visualizar as faixas.
+          </p>
+
+          <!-- Estado Loading: exibido enquanto o YAML e parseado. -->
+          <p id="panel-c-loading" class="panel__placeholder is-hidden">Carregando faixas...</p>
+
+          <!-- Estado Empty: YAML valido, porem sem faixas. -->
+          <p id="panel-c-empty" class="panel__placeholder is-hidden">
+            Nenhuma faixa encontrada no YAML
+          </p>
+
+          <!-- Estado com dados: tabela somente leitura das faixas do YAML. -->
+          <table id="panel-c-tracks-table" class="tracks-table is-hidden">
+            <thead>
+              <tr>
+                <th scope="col">Titulo</th>
+                <th scope="col">Artistas</th>
+                <th scope="col">Album</th>
+                <th scope="col">Posicao</th>
+              </tr>
+            </thead>
+            <tbody id="panel-c-tracks-tbody"></tbody>
+          </table>
+        </section>
+
+        <!--
+          Painel D: configuracao da execucao (Busca Heuristica/Paginacao) +
+          botoes Iniciar/Abortar + tabela de progresso. Estados disabled
+          iniciais replicam AC-06 (Com Revisao depende de Busca Heuristica)
+          e a dependencia de Tamanho/Deslocamento em relacao a Paginacao -
+          habilitar/desabilitar dinamicamente e responsabilidade da
+          task-025.
+        -->
+        <section id="panel-d" class="panel panel--config" aria-labelledby="panel-d-heading">
+          <h2 id="panel-d-heading" class="panel__heading">Configuracao do download</h2>
+
+          <div class="switch-field">
+            <label class="switch" for="smart-search-switch">
+              <input type="checkbox" id="smart-search-switch" name="smart-search" />
+              <span class="switch__track" aria-hidden="true"></span>
+            </label>
+            <label class="switch-field__label" for="smart-search-switch">Busca Heuristica</label>
+          </div>
+
+          <div class="checkbox-field">
+            <input type="checkbox" id="review-search-checkbox" name="review-search" disabled />
+            <label class="checkbox-field__label" for="review-search-checkbox">Com Revisao</label>
+          </div>
+
+          <div class="switch-field">
+            <label class="switch" for="pagination-switch">
+              <input type="checkbox" id="pagination-switch" name="pagination" />
+              <span class="switch__track" aria-hidden="true"></span>
+            </label>
+            <label class="switch-field__label" for="pagination-switch">Paginacao</label>
+          </div>
+
+          <div class="form-field form-field--inline">
+            <label class="form-field__label" for="page-size-input">Tamanho</label>
+            <input
+              type="number"
+              id="page-size-input"
+              class="form-field__input form-field__input--number"
+              name="page-size"
+              min="1"
+              step="1"
+              disabled
+            />
+          </div>
+
+          <div class="form-field form-field--inline">
+            <label class="form-field__label" for="page-offset-input">Deslocamento</label>
+            <input
+              type="number"
+              id="page-offset-input"
+              class="form-field__input form-field__input--number"
+              name="page-offset"
+              min="0"
+              step="1"
+              disabled
+            />
+          </div>
+
+          <div class="panel-d__actions">
+            <button type="button" id="start-download-button" class="button button--primary">
+              Iniciar
+            </button>
+            <button type="button" id="abort-download-button" class="button button--danger" disabled>
+              Abortar
+            </button>
+          </div>
+
+          <!--
+            Tabela de progresso: thead fixo com as colunas esperadas, tbody
+            vazio com id estavel (#progress-table-tbody) para o JS da
+            task-025 inserir <tr> dinamicamente, uma linha por faixa
+            processada.
+          -->
+          <table id="progress-table" class="progress-table">
+            <thead>
+              <tr>
+                <th scope="col">Status</th>
+                <th scope="col">Faixa</th>
+                <th scope="col">Arquivo de saida / Erro</th>
+              </tr>
+            </thead>
+            <tbody id="progress-table-tbody"></tbody>
+          </table>
+        </section>
+
+        <!--
+          Painel E: 4 contadores de resumo, cada um com id dedicado,
+          inicializados em 0 (sem placeholder textual tipo "--").
+        -->
+        <section id="panel-e" class="panel panel--summary" aria-labelledby="panel-e-heading">
+          <h2 id="panel-e-heading" class="panel__heading">Resumo</h2>
+
+          <div class="summary-grid">
+            <div class="summary-card">
+              <span class="summary-card__label">Baixadas</span>
+              <span class="summary-card__value" id="summary-downloaded-count">0</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-card__label">Puladas</span>
+              <span class="summary-card__value" id="summary-skipped-count">0</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-card__label">Nao Resolvidas</span>
+              <span class="summary-card__value" id="summary-unresolved-count">0</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-card__label">Falhas</span>
+              <span class="summary-card__value" id="summary-failed-count">0</span>
+            </div>
+          </div>
+        </section>
+        </div><!-- /.automated-download-layout__main -->
+
+        <!--
+          Painel F (condicional, Revisao - agents/spec.md Secao 9, BR-005):
+          exibe o candidato atual (titulo/URL/canal/duracao/score/motivos) e
+          os 4 botoes de decisao. Oculto por padrao via ".is-hidden" -
+          removida pelo JS (task-026) somente quando ha um candidato
+          pendente (evento "playDownloader:candidateReady", DA-14); volta a
+          ficar oculto entre uma resposta e o proximo candidato (BR-006).
+
+          NUNCA inclui um botao/acao de Abortar (BR-005) - Abortar fica
+          isolado no painel de Progresso/painel D (BR-004).
+
+          Ids consumidos por review-panel.js (task-026):
+            - #panel-f-track-title, #panel-f-candidate-title,
+              #panel-f-candidate-url, #panel-f-candidate-channel,
+              #panel-f-candidate-duration, #panel-f-candidate-score:
+              labels de texto preenchidos a partir do payload de
+              "candidateReady" (CandidateViewModel: track_title,
+              title/url/channel/duration_formatted/score).
+            - #panel-f-candidate-position: contador "candidato N de M"
+              (candidate_index/total_candidates do payload).
+            - #panel-f-reasons-list: <ul> vazia, populada dinamicamente com
+              um <li> por item de "reasons".
+            - #panel-f-confirm-button / #panel-f-next-button /
+              #panel-f-improve-search-button / #panel-f-skip-button:
+              acoes "download"/"next"/(disabled)/"skip" via
+              pywebview.api.submit_review_response(...).
+        -->
+        <section
+          id="panel-f"
+          class="panel panel--review automated-download-layout__aside is-hidden"
+          aria-labelledby="panel-f-heading"
+        >
+          <h2 id="panel-f-heading" class="panel__heading">Revisao de candidato</h2>
+
+          <p id="panel-f-track-title" class="review-panel__track-title"></p>
+          <p id="panel-f-candidate-position" class="review-panel__position"></p>
+
+          <dl class="review-panel__details">
+            <div class="review-panel__detail-row">
+              <dt>Titulo</dt>
+              <dd id="panel-f-candidate-title"></dd>
+            </div>
+            <div class="review-panel__detail-row">
+              <dt>URL</dt>
+              <dd><input type="text" readonly id="panel-f-candidate-url" class="review-panel__url-input" /></dd>
+            </div>
+            <div class="review-panel__detail-row">
+              <dt>Canal</dt>
+              <dd id="panel-f-candidate-channel"></dd>
+            </div>
+            <div class="review-panel__detail-row">
+              <dt>Duracao</dt>
+              <dd id="panel-f-candidate-duration"></dd>
+            </div>
+            <div class="review-panel__detail-row">
+              <dt>Score</dt>
+              <dd id="panel-f-candidate-score"></dd>
+            </div>
+          </dl>
+
+          <div class="review-panel__reasons">
+            <h3 class="review-panel__reasons-heading">Motivos do score</h3>
+            <ul id="panel-f-reasons-list" class="review-panel__reasons-list"></ul>
+          </div>
+
+          <!--
+            4 botoes (agents/spec.md Secao 9) - NUNCA um botao de Abortar
+            (BR-005). "Melhorar Busca" fica desabilitado nesta sprint
+            (AC-07): o evento e reconhecido pela interface, mas sem
+            navegacao real entre abas ainda (Q-01, Sprint 2).
+          -->
+          <div class="review-panel__actions">
+            <button type="button" id="panel-f-confirm-button" class="button button--primary">
+              Confirmar
+            </button>
+            <button type="button" id="panel-f-next-button" class="button button--secondary">
+              Proximo
+            </button>
+            <button
+              type="button"
+              id="panel-f-improve-search-button"
+              class="button button--secondary"
+              disabled
+              title="Disponivel a partir da Sprint 2"
+            >
+              Melhorar Busca
+            </button>
+            <button type="button" id="panel-f-skip-button" class="button button--secondary">
+              Pular
+            </button>
+          </div>
+        </section>
+        </div><!-- /.automated-download-layout -->
+      </section>
+
+      <!--
+        Modal de Overwrite (agents/spec.md Secao 9, BR-003): conflito de
+        arquivo existente. Oculto por padrao via ".is-hidden" - removida
+        pelo JS (task-027) somente ao receber o evento
+        "playDownloader:overwriteConflict" (DA-14). Elemento de overlay
+        separado dos paineis B-F (nao aninhado dentro de
+        #tab-panel-automated-download), conforme orientado no esqueleto da
+        task-017.
+
+        Ids consumidos por overwrite-modal.js (task-027):
+          - #overwrite-modal-message: texto de confirmacao, preenchido
+            dinamicamente com o payload de "overwriteConflict"
+            (OverwriteViewModel: track_title/existing_path).
+          - #overwrite-always-checkbox: checkbox "Sempre substituir nesta
+            execucao", desmarcado por padrao - decide entre enviar
+            "replace" ou "replace_always" ao clicar "Substituir".
+          - #overwrite-replace-button / #overwrite-skip-button: acoes
+            "replace"(_always) / "skip" via
+            pywebview.api.submit_overwrite_decision(...).
+      -->
+      <div id="overwrite-modal" class="overwrite-modal is-hidden" role="alertdialog" aria-modal="true" aria-labelledby="overwrite-modal-heading">
+        <div class="overwrite-modal__backdrop"></div>
+        <div class="overwrite-modal__dialog">
+          <h2 id="overwrite-modal-heading" class="overwrite-modal__heading">Arquivo ja existe</h2>
+          <p id="overwrite-modal-message" class="overwrite-modal__message"></p>
+
+          <div class="checkbox-field">
+            <input type="checkbox" id="overwrite-always-checkbox" name="overwrite-always" />
+            <label class="checkbox-field__label" for="overwrite-always-checkbox">
+              Sempre substituir nesta execucao
+            </label>
+          </div>
+
+          <div class="overwrite-modal__actions">
+            <button type="button" id="overwrite-replace-button" class="button button--primary">
+              Substituir
+            </button>
+            <button type="button" id="overwrite-skip-button" class="button button--secondary">
+              Nao substituir
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!--
+        Secao "Download Manual" - placeholder "em desenvolvimento" com
+        tratamento visual dedicado (task-020, AC-08). Navegacao entre abas
+        feita por js/tabs.js, puramente client-side (sem chamada a
+        pywebview.api).
+      -->
+      <section
+        class="tab-panel"
+        data-tab-panel="manual-download"
+        id="tab-panel-manual-download"
+        role="tabpanel"
+        aria-labelledby="tab-manual-download"
+        hidden
+      >
+        <div class="placeholder-panel" role="status">
+          <span class="placeholder-panel__badge" aria-hidden="true">🚧</span>
+          <p class="placeholder-panel__text">
+            Download Manual - esta funcionalidade ainda esta em desenvolvimento.
+          </p>
+        </div>
+      </section>
+
+      <!--
+        Secao "Revisar Playlist" - placeholder "em desenvolvimento" com o
+        mesmo tratamento visual de Download Manual (ver comentario acima).
+      -->
+      <section
+        class="tab-panel"
+        data-tab-panel="review-playlist"
+        id="tab-panel-review-playlist"
+        role="tabpanel"
+        aria-labelledby="tab-review-playlist"
+        hidden
+      >
+        <div class="placeholder-panel" role="status">
+          <span class="placeholder-panel__badge" aria-hidden="true">🚧</span>
+          <p class="placeholder-panel__text">
+            Revisar Playlist - esta funcionalidade ainda esta em desenvolvimento.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!--
+    Scripts da aba Download Automatizado (task-025, DA-12: JS puro, sem
+    bundler/build step). progress-table.js e summary-panel.js sao modulos
+    independentes que apenas escutam os eventos playDownloader:* (DA-14);
+    automated-download.js e o modulo principal que faz a bridge com
+    pywebview.api (paineis B/C/D) e expoe setFormRunningState para
+    summary-panel.js reutilizar ao encerrar a execucao. js/tabs.js (task-020)
+    implementa a navegacao entre as 3 abas do shell, puramente client-side
+    (nenhuma chamada a pywebview.api). review-panel.js (task-026) escuta
+    playDownloader:candidateReady e popula/oculta o painel F (BR-005/BR-006).
+    overwrite-modal.js (task-027) escuta playDownloader:overwriteConflict e
+    popula/exibe o modal de Overwrite (#overwrite-modal, AC-04/BR-003).
+  -->
+  <script type="module" src="js/automated-download.js"></script>
+  <script type="module" src="js/progress-table.js"></script>
+  <script type="module" src="js/summary-panel.js"></script>
+  <script type="module" src="js/review-panel.js"></script>
+  <script type="module" src="js/overwrite-modal.js"></script>
+  <script type="module" src="js/tabs.js"></script>
+</body>
+</html>

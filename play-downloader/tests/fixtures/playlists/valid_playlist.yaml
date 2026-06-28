@@ -1,0 +1,17 @@
+playlist:
+  nome: "Minha Playlist de Teste"
+  musicas:
+    - nome: "Faixa Um"
+      artistas:
+        - "Artista A"
+      album: "Album Um"
+      posicao: 1
+      url: "https://example.com/faixa-um"
+    - nome: "Faixa Dois"
+      artistas:
+        - "Artista B"
+        - "Artista C"
+      posicao: 2
+    - nome: "Faixa Tres"
+      artistas:
+        - "Artista D"

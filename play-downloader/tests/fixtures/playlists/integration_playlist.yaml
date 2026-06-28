@@ -1,0 +1,23 @@
+playlist:
+  nome: "Integration Test Playlist"
+  musicas:
+    - nome: "Integration Track One"
+      artistas:
+        - "Integration Artist A"
+      album: "Integration Album"
+      posicao: 1
+      url: "https://example.com/integration-track-one"
+    - nome: "Integration Track Two"
+      artistas:
+        - "Integration Artist B"
+      posicao: 2
+    - nome: "Integration Track Three"
+      artistas:
+        - "Integration Artist C"
+        - "Integration Artist D"
+      album: "Integration Album"
+      posicao: 3
+    - nome: "Integration Track Four"
+      artistas:
+        - "Integration Artist E"
+      posicao: 4

@@ -1,0 +1,137 @@
+/*
+ * shell.css
+ *
+ * Layout geral do painel A (header de abas + area de conteudo) do shell da
+ * aplicacao. CSS puro, sem framework (ver DA-12 em agents/plan.md).
+ *
+ * Escopo desta task: estrutura/navegacao das 3 abas. O estilo interno de
+ * cada painel (B-F da aba Download Automatizado, placeholders das outras
+ * abas) e adicionado por stylesheets dedicados em tasks seguintes (ex:
+ * automated-download.css na task-018), sem necessidade de pixel-perfect
+ * aqui.
+ */
+
+:root {
+  --color-bg: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-border: #d8dce1;
+  --color-text: #1f2430;
+  --color-text-muted: #5b6270;
+  --color-primary: #2f6fed;
+  --color-primary-contrast: #ffffff;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --font-family-base: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-family-base);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-shell__header {
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  padding: 0 var(--spacing-lg);
+}
+
+.tab-nav {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.tab-nav__tab {
+  appearance: none;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: var(--spacing-md) var(--spacing-sm);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.tab-nav__tab:hover {
+  color: var(--color-text);
+}
+
+.tab-nav__tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/*
+ * Aba "Download Automatizado" ativa por padrao: o estado inicial e definido
+ * via CSS (classe presente no HTML ao carregar a pagina), sem depender de
+ * JS para a primeira renderizacao.
+ */
+.tab-nav__tab--active {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.app-shell__content {
+  flex: 1;
+  padding: var(--spacing-lg);
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel--active {
+  display: block;
+}
+
+/*
+ * Placeholder "em desenvolvimento" das abas Download Manual e Revisar
+ * Playlist (task-020, AC-08). Estilo dedicado para comunicar um estado
+ * vazio intencional - nao um erro/bug - enquanto essas abas nao tem
+ * funcionalidade real nesta sprint (Sprints 2 e 3).
+ */
+.placeholder-panel {
+  align-items: center;
+  background-color: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  justify-content: center;
+  margin: var(--spacing-lg) 0;
+  padding: calc(var(--spacing-lg) * 2);
+  text-align: center;
+}
+
+.placeholder-panel__badge {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.placeholder-panel__text {
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  margin: 0;
+  max-width: 28rem;
+}

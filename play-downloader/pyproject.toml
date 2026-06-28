@@ -1,0 +1,40 @@
+[project]
+name = "play-downloader"
+version = "0.1.0"
+description = "Aplicacao desktop (pywebview) para baixar e revisar playlists de musica via yt-dlp"
+requires-python = ">=3.11"
+dependencies = [
+    "mutagen>=1.47",
+    "pyyaml>=6.0",
+    "yt-dlp>=2026.3.17",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+]
+# Preenchido pelo sdd-frontend-executor (DA-13 em agents/plan.md): piso 6.2
+# corresponde a serie estavel mais recente confirmada no momento do plano;
+# teto <7.0 segue a mesma estrategia de pin das dependencias de producao
+# (protecao contra breaking change de major version nao testada).
+ui = [
+    "pywebview>=6.2,<7.0",
+]
+
+[project.scripts]
+play-downloader = "play_downloader.main:main"
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+# A raiz de play-downloader/ tambem contem agents/ e docs/ (artefatos do
+# workflow SDD, nao codigo-fonte), o que faz a descoberta automatica do
+# setuptools encontrar multiplos pacotes top-level em flat-layout. Restringe
+# explicitamente a descoberta ao pacote real, evitando que agents/ seja
+# empacotado (mesma classe de problema documentada em
+# playlist-downloader-ui/pyproject.toml, resolvida aqui de forma mais simples
+# pois nao ha reaproveitamento de codigo de outro repositorio via path).
+include = ["play_downloader*"]

@@ -29,3 +29,6 @@ __pycache__/
 context/
 prompts/
 .codex/
+.claude/
+*/agents/
+*/docs/

@@ -92,8 +92,29 @@ body {
 }
 
 .app-shell__content {
+  align-items: flex-start;
+  display: flex;
   flex: 1;
+  gap: var(--spacing-lg);
   padding: var(--spacing-lg);
+}
+
+.app-shell__panels {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-shell__aside {
+  flex: 0 0 22rem;
+  max-height: calc(100vh - 5rem);
+  overflow-y: auto;
+  position: sticky;
+  top: var(--spacing-lg);
+}
+
+/* Colapsa a coluna lateral quando o painel de revisao esta oculto */
+.app-shell__aside:has(> .is-hidden) {
+  display: none;
 }
 
 .tab-panel {

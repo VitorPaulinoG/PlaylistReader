@@ -137,6 +137,7 @@ class TestCandidateViewModel:
 
         assert payload == {
             "track_title": "Imagine - John Lennon",
+            "track_artists": ["John Lennon"],
             "candidate_index": 1,
             "total_candidates": 5,
             "title": "John Lennon - Imagine (Official Video)",

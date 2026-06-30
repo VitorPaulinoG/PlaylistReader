@@ -290,6 +290,16 @@ class AutomatedDownloadApi:
             page_offset=int(form_data.get("page_offset", 0)),
         )
 
+    @property
+    def active_reporter(self) -> WebviewDownloadReporter | None:
+        """Retorna o `WebviewDownloadReporter` da execução ativa, ou `None`.
+
+        Permite que `AppApi` roteie `submit_review_response` /
+        `submit_overwrite_decision` para o sub-api com reporter ativo,
+        sem expor o atributo interno diretamente.
+        """
+        return self._active_reporter
+
     def abort(self) -> None:
         """Sinaliza abort cooperativo para a execução em curso.
 

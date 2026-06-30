@@ -18,6 +18,13 @@ dentro de `application/`/`ui/api/` - apenas neste módulo) mais um
 `WebviewDownloadReporter.evaluate_js`, mas a janela só existe depois de
 `webview.create_window(...)` retornar).
 
+A partir da task-008 (Sprint 2), `js_api` passa a ser `AppApi` — coordenador
+que agrega `AutomatedDownloadApi` e `ManualDownloadApi`. `ManualDownloadApi`
+recebe apenas os adapters que o modo manual usa (`downloader`,
+`metadata_writer`, `search_provider`) — sem `parser` nem writers de
+manifesto. `AppApi` recebe ambas as sub-apis e expõe todos os métodos de
+forma plana ao JS (ver `agents/plan.md`, Q-01).
+
 Ver DA-13/Fase 5 (Seção 6) e Seção 7 ("Pontos de Integração") de
 `agents/plan.md`. Nenhuma instanciação de Infrastructure ocorre dentro de
 `application/`/`domain/` - a composição manual (sem container de DI)
@@ -54,7 +61,9 @@ from play_downloader.infrastructure.writers.skipped_tracks_writer import (
 from play_downloader.infrastructure.writers.unresolved_tracks_writer import (
     UnresolvedTracksWriter,
 )
+from play_downloader.ui.api.app_api import AppApi
 from play_downloader.ui.api.automated_download_api import AutomatedDownloadApi
+from play_downloader.ui.api.manual_download_api import ManualDownloadApi
 
 _WINDOW_TITLE = "play-downloader"
 
@@ -99,7 +108,7 @@ def create_window() -> webview.Window:
 
     window_holder: dict[str, webview.Window] = {}
 
-    api = AutomatedDownloadApi(
+    automated_api = AutomatedDownloadApi(
         window_provider=lambda: window_holder["window"],
         parser=playlist_parser,
         downloader=track_downloader,
@@ -110,10 +119,29 @@ def create_window() -> webview.Window:
         failed_writer=failed_writer,
     )
 
+    # ManualDownloadApi recebe apenas os adapters necessários para o modo
+    # manual (sem parser YAML nem writers de manifesto — ver task-008 e
+    # agents/plan.md Q-01).
+    manual_api = ManualDownloadApi(
+        window_provider=lambda: window_holder["window"],
+        downloader=track_downloader,
+        metadata_writer=metadata_writer,
+        search_provider=search_provider,
+    )
+
+    # AppApi é o único objeto registrado como js_api= (Sprint 2). Agrega
+    # AutomatedDownloadApi e ManualDownloadApi com delegação plana (Q-01) e
+    # mecanismo de handoff "Melhorar Busca" (Q-02).
+    app_api = AppApi(
+        window_provider=lambda: window_holder["window"],
+        automated=automated_api,
+        manual=manual_api,
+    )
+
     window = webview.create_window(
         title=_WINDOW_TITLE,
         url=str(_INDEX_HTML_PATH),
-        js_api=api,
+        js_api=app_api,
     )
     window_holder["window"] = window
     return window

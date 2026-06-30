@@ -2,16 +2,17 @@
  * review-panel.js
  *
  * Modulo independente (DA-12: JS puro, sem framework/bundler) responsavel
- * pelo painel F (`#panel-f`, `index.html`, task-019) - candidato atual da
- * Busca Heuristica com Revisao (AC-02).
+ * pelo painel F (`#panel-f`, `index.html`) - candidato atual da Busca
+ * Heuristica com Revisao (AC-02).
  *
  * Escuta o evento `CustomEvent` despachado por
  * `WebviewDownloadReporter.review_candidate` via `window.evaluate_js`
  * (DA-14, transporte Python -> JS):
  *   - `playDownloader:candidateReady` -> exibe o painel F e popula os 6
  *     campos de informacao a partir do payload de `CandidateViewModel.
- *     from_candidate` (track_title, candidate_index, total_candidates,
- *     title, url, channel, duration_formatted, score, reasons).
+ *     from_candidate` (track_title, track_artists, candidate_index,
+ *     total_candidates, title, url, channel, duration_formatted, score,
+ *     reasons).
  *
  * Os 3 botoes reais de decisao (Confirmar/Proximo/Pular) chamam
  * `pywebview.api.submit_review_response('download'|'next'|'skip')` e, na
@@ -20,15 +21,20 @@
  * reabrir um dialog (e um painel sempre presente no layout, apenas com
  * visibilidade alternada via ".is-hidden").
  *
- * "Melhorar Busca" permanece desabilitado no HTML (task-019, AC-07) - o
- * handler conectado aqui e apenas defensivo (nunca deve disparar, pois o
- * atributo "disabled" do proprio elemento ja impede o clique) e jamais
- * chama `pywebview.api` nem troca de aba.
+ * "Melhorar Busca" e habilitado via initReviewPanel() (AC-04, task-013).
+ * Ao ser clicado: salva _originTab, oculta o painel F, chama
+ * api.trigger_improve_search com o payload da musica atual, e troca para
+ * a aba 'manual-download' (AC-05). Ao receber
+ * playDownloaderInternal:improveSearchComplete, retorna para _originTab
+ * (AC-06).
  *
  * NUNCA conecta nenhum botao deste painel a uma acao de abort (BR-005) -
  * nenhuma string "abort" e enviada a `submit_review_response` a partir
  * deste modulo, mesmo que o Enum `ReviewAction.ABORT` exista no Backend.
  */
+
+let _currentPayload = null;
+let _originTab = null;
 
 const PANEL_F_ID = "panel-f";
 const PANEL_F_TRACK_TITLE_ID = "panel-f-track-title";
@@ -89,9 +95,10 @@ function renderReasons(reasons) {
 
 /**
  * Popula os campos de informacao do painel F a partir do payload de
- * `CandidateViewModel.from_candidate` (track_title, candidate_index,
- * total_candidates, title, url, channel, duration_formatted, score,
- * reasons).
+ * `CandidateViewModel.from_candidate` (track_title, track_artists,
+ * candidate_index, total_candidates, title, url, channel,
+ * duration_formatted, score, reasons) e salva o payload em _currentPayload
+ * para uso posterior no handler de 'Melhorar Busca'.
  */
 function renderCandidate(payload) {
   const trackTitleElement = document.getElementById(PANEL_F_TRACK_TITLE_ID);
@@ -135,6 +142,8 @@ function renderCandidate(payload) {
   }
 
   renderReasons(payload.reasons);
+
+  _currentPayload = payload;
 }
 
 /**
@@ -150,12 +159,33 @@ function submitReviewResponse(action) {
   hideReviewPanel();
 }
 
+/**
+ * Handler nomeado para o evento `playDownloader:candidateReady`.
+ * Extraido como funcao nomeada para permitir remocao via removeEventListener
+ * em _resetForTests (isolamento entre testes).
+ */
+function _handleCandidateReady(event) {
+  const payload = event.detail;
+  renderCandidate(payload);
+  showReviewPanel();
+}
+
+/**
+ * Handler nomeado para o evento `playDownloaderInternal:improveSearchComplete`.
+ * Extraido como funcao nomeada para permitir remocao via removeEventListener
+ * em _resetForTests (isolamento entre testes).
+ * Retorna a aba original apos conclusao do download manual (AC-06).
+ */
+function _handleImproveSearchComplete() {
+  if (_originTab) {
+    const originTabBtn = document.querySelector(`[data-tab="${_originTab}"]`);
+    if (originTabBtn) originTabBtn.click();
+    _originTab = null;
+  }
+}
+
 function initReviewPanel() {
-  document.addEventListener("playDownloader:candidateReady", (event) => {
-    const payload = event.detail;
-    renderCandidate(payload);
-    showReviewPanel();
-  });
+  document.addEventListener("playDownloader:candidateReady", _handleCandidateReady);
 
   const confirmButton = document.getElementById(PANEL_F_CONFIRM_BUTTON_ID);
   if (confirmButton) {
@@ -172,19 +202,84 @@ function initReviewPanel() {
     skipButton.addEventListener("click", () => submitReviewResponse("skip"));
   }
 
-  // "Melhorar Busca" permanece "disabled" no HTML (task-019, AC-07) - este
-  // handler e apenas defensivo e NUNCA chama pywebview.api nem troca de aba,
-  // mantendo o evento "reconhecido pela interface" sem handoff real nesta
-  // sprint (Q-01, Sprint 2). NUNCA conectar a nenhuma acao de abort (BR-005).
+  // Habilitar o botao 'Melhorar Busca' (AC-04): o HTML o entrega com disabled
+  // para garantir degradacao graceful caso o JS nao carregue; o JS remove o
+  // atributo ao inicializar para ativa-lo. NUNCA conectar a abort (BR-005).
   const improveSearchButton = document.getElementById(
     PANEL_F_IMPROVE_SEARCH_BUTTON_ID
   );
   if (improveSearchButton) {
+    improveSearchButton.removeAttribute("disabled");
+  }
+
+  if (improveSearchButton) {
     improveSearchButton.addEventListener("click", () => {
-      // eslint-disable-next-line no-console
-      console.info("Melhorar Busca: disponivel a partir da Sprint 2.");
+      if (!_currentPayload) return;
+      const api = getApi();
+      if (!api) return;
+
+      // Registrar aba de origem para retorno (AC-06)
+      const activeTabBtn = document.querySelector(".tab-nav__tab--active");
+      _originTab = activeTabBtn
+        ? activeTabBtn.dataset.tab
+        : "automated-download";
+
+      // Payload com dados da musica atual (BR-007)
+      // Graceful degradation: track_artists pode ser undefined se task-005
+      // Parte C nao estiver disponivel; nesse caso artists fica vazio.
+      const payload = {
+        title: _currentPayload.track_title ?? "",
+        artists: Array.isArray(_currentPayload.track_artists)
+          ? _currentPayload.track_artists
+          : [],
+      };
+
+      hideReviewPanel();
+      api.trigger_improve_search(payload);
+
+      // Trocar para aba Download Manual (BR-007)
+      const manualTabBtn = document.querySelector(
+        '[data-tab="manual-download"]'
+      );
+      if (manualTabBtn) manualTabBtn.click();
     });
   }
+
+  // Retornar a aba original apos conclusao do download manual (AC-06)
+  document.addEventListener(
+    "playDownloaderInternal:improveSearchComplete",
+    _handleImproveSearchComplete
+  );
 }
 
 document.addEventListener("DOMContentLoaded", initReviewPanel);
+
+// ---------------------------------------------------------------------------
+// Exportacoes para testes unitarios (mesmo padrao de manual-download.js)
+// ---------------------------------------------------------------------------
+export {
+  initReviewPanel,
+  renderCandidate,
+  showReviewPanel,
+  hideReviewPanel,
+  submitReviewResponse,
+  getApi,
+};
+
+/**
+ * Reseta o estado do modulo e remove listeners de documento.
+ * Uso exclusivo em testes de unidade para garantir isolamento entre casos.
+ * @internal
+ */
+export function _resetForTests() {
+  _currentPayload = null;
+  _originTab = null;
+  document.removeEventListener(
+    "playDownloader:candidateReady",
+    _handleCandidateReady
+  );
+  document.removeEventListener(
+    "playDownloaderInternal:improveSearchComplete",
+    _handleImproveSearchComplete
+  );
+}

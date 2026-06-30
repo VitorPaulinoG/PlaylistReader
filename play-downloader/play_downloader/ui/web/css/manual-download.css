@@ -1,0 +1,119 @@
+/*
+ * manual-download.css
+ *
+ * Estilos exclusivos da aba "Download Manual" e do posicionamento global
+ * do painel F (Revisao). Este arquivo cobre APENAS classes novas — nao
+ * duplica nenhuma classe ja definida em automated-download.css (.panel,
+ * .button, .form-field, .switch-field, .checkbox-field, .progress-table,
+ * .summary-grid, etc).
+ *
+ * Variaveis CSS definidas em shell.css (:root):
+ *   --color-bg, --color-surface, --color-border
+ *   --color-text, --color-text-muted
+ *   --color-primary, --color-primary-contrast
+ *   --spacing-sm, --spacing-md, --spacing-lg
+ */
+
+/* --- Layout da aba Download Manual (coluna unica — painel F e global/fixo) --- */
+
+.manual-download-layout {
+  display: block;
+}
+
+.manual-download-layout__main {
+  width: 100%;
+}
+
+/* --- Campo multi-valor de artistas (chips) --- */
+
+/*
+ * Container visual com aparencia de campo de input: agrupa a area de chips
+ * e a row com input + botao de adicionar. A borda e o border-radius espelham
+ * .form-field__input (1px solid var(--color-border), border-radius: 0.375rem).
+ */
+.artists-chips-field {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  padding: 0.375rem;
+}
+
+/*
+ * Area onde os chips sao renderizados dinamicamente pelo JS.
+ * Colapsa com display:none quando nao ha chips (:empty), evitando espaco
+ * extra em branco antes da row de input.
+ */
+.artists-chips-field__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.375rem;
+}
+
+.artists-chips-field__chips:empty {
+  display: none;
+}
+
+/*
+ * Pill tag individual de artista. Fundo levemente recuado (--color-bg) para
+ * contrastar com o container (--color-surface).
+ */
+.artist-chip {
+  align-items: center;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 0.85rem;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+}
+
+/* Texto do chip — herda estilos normais do chip */
+.artist-chip__text {
+  color: inherit;
+}
+
+/*
+ * Botao de remocao dentro do chip. Sem borda nem fundo — aparencia discreta
+ * de simbolo interativo. Hover escurece a cor para indicar acao disponivel.
+ */
+.artist-chip__remove {
+  appearance: none;
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0;
+}
+
+.artist-chip__remove:hover {
+  color: var(--color-text);
+}
+
+/*
+ * Row com input de texto e botao '+'. O input nao tem borda propria — o
+ * container .artists-chips-field cumpre essa funcao visualmente.
+ */
+.artists-chips-field__input-row {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.artists-chips-field__input-row input {
+  background: transparent;
+  border: none;
+  flex: 1;
+  outline: none;
+  padding: 0.25rem 0;
+}
+
+/* Estado desabilitado — aplicado via JS em setFormRunningState(true) */
+.artists-chips-field--disabled {
+  background-color: var(--color-bg);
+  opacity: 0.6;
+  pointer-events: none;
+}
+

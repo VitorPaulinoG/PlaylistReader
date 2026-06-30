@@ -49,6 +49,7 @@ class CandidateViewModel:
         """
         return {
             "track_title": track.display_title,
+            "track_artists": list(track.artists),
             "candidate_index": candidate_index,
             "total_candidates": total_candidates,
             "title": candidate.title,

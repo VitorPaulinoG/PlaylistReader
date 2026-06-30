@@ -34,7 +34,9 @@ from play_downloader.infrastructure.writers.unresolved_tracks_writer import (
     UnresolvedTracksWriter,
 )
 from play_downloader.ui import webview_app
+from play_downloader.ui.api.app_api import AppApi
 from play_downloader.ui.api.automated_download_api import AutomatedDownloadApi
+from play_downloader.ui.api.manual_download_api import ManualDownloadApi
 
 
 def test_create_window_calls_webview_create_window_with_index_html_url() -> None:
@@ -60,16 +62,58 @@ def test_create_window_url_points_to_existing_index_html_file() -> None:
     assert index_html_path.exists()
 
 
-def test_create_window_uses_real_automated_download_api_as_js_api() -> None:
-    """`js_api=` é a instância real de `AutomatedDownloadApi` (task-024) -
-    substitui o placeholder `None` da task-021."""
+def test_create_window_uses_app_api_as_js_api() -> None:
+    """`js_api=` é a instância de `AppApi` (task-008, Sprint 2) - coordenador
+    que agrega `AutomatedDownloadApi` e `ManualDownloadApi`."""
     with patch.object(webview_app.webview, "create_window") as mock_create_window:
         mock_create_window.return_value = MagicMock()
 
         webview_app.create_window()
 
         _, kwargs = mock_create_window.call_args
-        assert isinstance(kwargs["js_api"], AutomatedDownloadApi)
+        assert isinstance(kwargs["js_api"], AppApi)
+
+
+def test_create_window_js_api_automated_is_automated_download_api() -> None:
+    """`AppApi._automated` é uma instância real de `AutomatedDownloadApi`."""
+    with patch.object(webview_app.webview, "create_window") as mock_create_window:
+        mock_create_window.return_value = MagicMock()
+
+        webview_app.create_window()
+
+        _, kwargs = mock_create_window.call_args
+        assert isinstance(kwargs["js_api"]._automated, AutomatedDownloadApi)
+
+
+def test_create_window_js_api_manual_is_manual_download_api() -> None:
+    """`AppApi._manual` é uma instância real de `ManualDownloadApi`."""
+    with patch.object(webview_app.webview, "create_window") as mock_create_window:
+        mock_create_window.return_value = MagicMock()
+
+        webview_app.create_window()
+
+        _, kwargs = mock_create_window.call_args
+        assert isinstance(kwargs["js_api"]._manual, ManualDownloadApi)
+
+
+def test_create_window_manual_api_has_no_parser_or_writers() -> None:
+    """`ManualDownloadApi` é instanciada SEM `parser`, `skipped_writer`,
+    `unresolved_writer` e `failed_writer` — esses adapters são exclusivos
+    do modo automatizado (BR-022: paginação e manifests apenas no automatizado)."""
+    with patch.object(webview_app.webview, "create_window") as mock_create_window:
+        mock_create_window.return_value = MagicMock()
+        with patch.object(
+            webview_app,
+            "ManualDownloadApi",
+            wraps=webview_app.ManualDownloadApi,
+        ) as mock_manual_cls:
+            webview_app.create_window()
+
+        call_kwargs = mock_manual_cls.call_args.kwargs
+        assert "parser" not in call_kwargs
+        assert "skipped_writer" not in call_kwargs
+        assert "unresolved_writer" not in call_kwargs
+        assert "failed_writer" not in call_kwargs
 
 
 def test_create_window_js_api_window_provider_resolves_to_created_window() -> None:

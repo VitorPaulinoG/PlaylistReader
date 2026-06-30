@@ -6,6 +6,7 @@
   <title>play-downloader</title>
   <link rel="stylesheet" href="css/shell.css" />
   <link rel="stylesheet" href="css/automated-download.css" />
+  <link rel="stylesheet" href="css/manual-download.css" />
   <link rel="stylesheet" href="css/review-panel.css" />
   <link rel="stylesheet" href="css/overwrite-modal.css" />
 </head>
@@ -51,6 +52,7 @@
     </header>
 
     <main class="app-shell__content">
+      <div class="app-shell__panels">
       <!--
         Secao "Download Automatizado" - ativa por padrao ao carregar a
         pagina (classe "tab-panel--active" + ausencia do atributo "hidden"),
@@ -290,99 +292,6 @@
           </div>
         </section>
         </div><!-- /.automated-download-layout__main -->
-
-        <!--
-          Painel F (condicional, Revisao - agents/spec.md Secao 9, BR-005):
-          exibe o candidato atual (titulo/URL/canal/duracao/score/motivos) e
-          os 4 botoes de decisao. Oculto por padrao via ".is-hidden" -
-          removida pelo JS (task-026) somente quando ha um candidato
-          pendente (evento "playDownloader:candidateReady", DA-14); volta a
-          ficar oculto entre uma resposta e o proximo candidato (BR-006).
-
-          NUNCA inclui um botao/acao de Abortar (BR-005) - Abortar fica
-          isolado no painel de Progresso/painel D (BR-004).
-
-          Ids consumidos por review-panel.js (task-026):
-            - #panel-f-track-title, #panel-f-candidate-title,
-              #panel-f-candidate-url, #panel-f-candidate-channel,
-              #panel-f-candidate-duration, #panel-f-candidate-score:
-              labels de texto preenchidos a partir do payload de
-              "candidateReady" (CandidateViewModel: track_title,
-              title/url/channel/duration_formatted/score).
-            - #panel-f-candidate-position: contador "candidato N de M"
-              (candidate_index/total_candidates do payload).
-            - #panel-f-reasons-list: <ul> vazia, populada dinamicamente com
-              um <li> por item de "reasons".
-            - #panel-f-confirm-button / #panel-f-next-button /
-              #panel-f-improve-search-button / #panel-f-skip-button:
-              acoes "download"/"next"/(disabled)/"skip" via
-              pywebview.api.submit_review_response(...).
-        -->
-        <section
-          id="panel-f"
-          class="panel panel--review automated-download-layout__aside is-hidden"
-          aria-labelledby="panel-f-heading"
-        >
-          <h2 id="panel-f-heading" class="panel__heading">Revisao de candidato</h2>
-
-          <p id="panel-f-track-title" class="review-panel__track-title"></p>
-          <p id="panel-f-candidate-position" class="review-panel__position"></p>
-
-          <dl class="review-panel__details">
-            <div class="review-panel__detail-row">
-              <dt>Titulo</dt>
-              <dd id="panel-f-candidate-title"></dd>
-            </div>
-            <div class="review-panel__detail-row">
-              <dt>URL</dt>
-              <dd><input type="text" readonly id="panel-f-candidate-url" class="review-panel__url-input" /></dd>
-            </div>
-            <div class="review-panel__detail-row">
-              <dt>Canal</dt>
-              <dd id="panel-f-candidate-channel"></dd>
-            </div>
-            <div class="review-panel__detail-row">
-              <dt>Duracao</dt>
-              <dd id="panel-f-candidate-duration"></dd>
-            </div>
-            <div class="review-panel__detail-row">
-              <dt>Score</dt>
-              <dd id="panel-f-candidate-score"></dd>
-            </div>
-          </dl>
-
-          <div class="review-panel__reasons">
-            <h3 class="review-panel__reasons-heading">Motivos do score</h3>
-            <ul id="panel-f-reasons-list" class="review-panel__reasons-list"></ul>
-          </div>
-
-          <!--
-            4 botoes (agents/spec.md Secao 9) - NUNCA um botao de Abortar
-            (BR-005). "Melhorar Busca" fica desabilitado nesta sprint
-            (AC-07): o evento e reconhecido pela interface, mas sem
-            navegacao real entre abas ainda (Q-01, Sprint 2).
-          -->
-          <div class="review-panel__actions">
-            <button type="button" id="panel-f-confirm-button" class="button button--primary">
-              Confirmar
-            </button>
-            <button type="button" id="panel-f-next-button" class="button button--secondary">
-              Proximo
-            </button>
-            <button
-              type="button"
-              id="panel-f-improve-search-button"
-              class="button button--secondary"
-              disabled
-              title="Disponivel a partir da Sprint 2"
-            >
-              Melhorar Busca
-            </button>
-            <button type="button" id="panel-f-skip-button" class="button button--secondary">
-              Pular
-            </button>
-          </div>
-        </section>
         </div><!-- /.automated-download-layout -->
       </section>
 
@@ -431,10 +340,9 @@
       </div>
 
       <!--
-        Secao "Download Manual" - placeholder "em desenvolvimento" com
-        tratamento visual dedicado (task-020, AC-08). Navegacao entre abas
-        feita por js/tabs.js, puramente client-side (sem chamada a
-        pywebview.api).
+        Secao "Download Manual" - formulario de download de musica avulsa.
+        Navegacao entre abas feita por js/tabs.js, puramente client-side
+        (sem chamada a pywebview.api).
       -->
       <section
         class="tab-panel"
@@ -444,12 +352,132 @@
         aria-labelledby="tab-manual-download"
         hidden
       >
-        <div class="placeholder-panel" role="status">
-          <span class="placeholder-panel__badge" aria-hidden="true">🚧</span>
-          <p class="placeholder-panel__text">
-            Download Manual - esta funcionalidade ainda esta em desenvolvimento.
-          </p>
-        </div>
+        <div class="manual-download-layout">
+          <div class="manual-download-layout__main">
+
+            <!-- Painel B Manual: formulario de busca -->
+            <section id="manual-panel-b" class="panel panel--source" aria-labelledby="manual-panel-b-heading">
+              <h2 id="manual-panel-b-heading" class="panel__heading">Dados da música</h2>
+
+              <div class="form-field">
+                <label class="form-field__label" for="manual-title-input">Título</label>
+                <input type="text" id="manual-title-input" class="form-field__input"
+                       name="manual-title" placeholder="Título da música" />
+              </div>
+
+              <div class="form-field">
+                <label class="form-field__label">Artistas</label>
+                <div class="artists-chips-field">
+                  <div id="manual-artists-chips" class="artists-chips-field__chips" aria-live="polite"
+                       aria-label="Artistas adicionados"></div>
+                  <div class="artists-chips-field__input-row">
+                    <input type="text" id="manual-artists-input" class="form-field__input"
+                           name="manual-artists" placeholder="Nome do artista" />
+                    <button type="button" id="manual-artists-add-button"
+                            class="button button--secondary" aria-label="Adicionar artista">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="form-field__label" for="manual-album-input">Álbum</label>
+                <input type="text" id="manual-album-input" class="form-field__input"
+                       name="manual-album" placeholder="Nome do álbum (opcional)" />
+              </div>
+
+              <div class="form-field form-field--inline">
+                <label class="form-field__label" for="manual-position-input">Posição</label>
+                <input type="number" id="manual-position-input"
+                       class="form-field__input form-field__input--number"
+                       name="manual-position" min="1" step="1"
+                       placeholder="(opcional)" />
+              </div>
+
+              <div class="form-field">
+                <label class="form-field__label" for="manual-url-input">URL direta</label>
+                <input type="text" id="manual-url-input" class="form-field__input"
+                       name="manual-url" placeholder="https://... (opcional — desativa Busca Heurística)" />
+              </div>
+
+              <div class="form-field">
+                <label class="form-field__label" for="manual-output-dir-input">Diretório de destino</label>
+                <div class="form-field__row">
+                  <input type="text" id="manual-output-dir-input" class="form-field__input"
+                         name="manual-output-dir" placeholder="Nenhum diretório selecionado" readonly />
+                  <button type="button" id="manual-choose-output-dir-button" class="button button--secondary">
+                    Selecionar
+                  </button>
+                </div>
+              </div>
+
+              <p id="manual-panel-b-error" class="panel__error is-hidden" role="alert"></p>
+            </section>
+
+            <!-- Painel D Manual: configuracao + acoes + tabela de progresso (sem paginacao, BR-022) -->
+            <section id="manual-panel-d" class="panel panel--config" aria-labelledby="manual-panel-d-heading">
+              <h2 id="manual-panel-d-heading" class="panel__heading">Configuração do download</h2>
+
+              <div class="switch-field">
+                <label class="switch" for="manual-smart-search-switch">
+                  <input type="checkbox" id="manual-smart-search-switch" name="manual-smart-search" />
+                  <span class="switch__track" aria-hidden="true"></span>
+                </label>
+                <label class="switch-field__label" for="manual-smart-search-switch">Busca Heurística</label>
+              </div>
+
+              <div class="checkbox-field">
+                <input type="checkbox" id="manual-review-search-checkbox"
+                       name="manual-review-search" disabled />
+                <label class="checkbox-field__label" for="manual-review-search-checkbox">Com Revisão</label>
+              </div>
+
+              <div class="panel-d__actions">
+                <button type="button" id="manual-start-download-button" class="button button--primary">
+                  Iniciar
+                </button>
+                <button type="button" id="manual-abort-download-button"
+                        class="button button--danger" disabled>
+                  Abortar
+                </button>
+              </div>
+
+              <table id="manual-progress-table" class="progress-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Status</th>
+                    <th scope="col">Faixa</th>
+                    <th scope="col">Arquivo de saída / Erro</th>
+                  </tr>
+                </thead>
+                <tbody id="manual-progress-table-tbody"></tbody>
+              </table>
+            </section>
+
+            <!-- Painel E Manual: contadores de resumo -->
+            <section id="manual-panel-e" class="panel panel--summary" aria-labelledby="manual-panel-e-heading">
+              <h2 id="manual-panel-e-heading" class="panel__heading">Resumo</h2>
+              <div class="summary-grid">
+                <div class="summary-card">
+                  <span class="summary-card__label">Baixadas</span>
+                  <span class="summary-card__value" id="manual-summary-downloaded-count">0</span>
+                </div>
+                <div class="summary-card">
+                  <span class="summary-card__label">Puladas</span>
+                  <span class="summary-card__value" id="manual-summary-skipped-count">0</span>
+                </div>
+                <div class="summary-card">
+                  <span class="summary-card__label">Não Resolvidas</span>
+                  <span class="summary-card__value" id="manual-summary-unresolved-count">0</span>
+                </div>
+                <div class="summary-card">
+                  <span class="summary-card__label">Falhas</span>
+                  <span class="summary-card__value" id="manual-summary-failed-count">0</span>
+                </div>
+              </div>
+            </section>
+
+          </div><!-- /.manual-download-layout__main -->
+        </div><!-- /.manual-download-layout -->
       </section>
 
       <!--
@@ -471,6 +499,108 @@
           </p>
         </div>
       </section>
+
+      </div><!-- /.app-shell__panels -->
+
+      <!--
+        Coluna lateral global: painel F (Revisao) como sidebar estatica.
+        Oculta via CSS (:has > .is-hidden) quando nao ha candidato pendente.
+      -->
+      <aside class="app-shell__aside">
+      <!--
+        Painel F (condicional, Revisao - agents/spec.md Secao 9, BR-005):
+        filho de <aside class="app-shell__aside">, visivel como coluna direita
+        da interface. Exibe o candidato atual
+        (titulo/URL/canal/duracao/score/motivos) e os 4 botoes de decisao.
+        Oculto por padrao via ".is-hidden" - removida pelo JS (review-panel.js)
+        somente quando ha um candidato pendente (evento
+        "playDownloader:candidateReady", DA-14); volta a ficar oculto entre
+        uma resposta e o proximo candidato (BR-006).
+
+        NUNCA inclui um botao/acao de Abortar (BR-005) - Abortar fica
+        isolado no painel de Progresso/painel D (BR-004).
+
+        Ids consumidos por review-panel.js:
+          - #panel-f-track-title, #panel-f-candidate-title,
+            #panel-f-candidate-url, #panel-f-candidate-channel,
+            #panel-f-candidate-duration, #panel-f-candidate-score:
+            labels de texto preenchidos a partir do payload de
+            "candidateReady" (CandidateViewModel: track_title,
+            title/url/channel/duration_formatted/score).
+          - #panel-f-candidate-position: contador "candidato N de M"
+            (candidate_index/total_candidates do payload).
+          - #panel-f-reasons-list: <ul> vazia, populada dinamicamente com
+            um <li> por item de "reasons".
+          - #panel-f-confirm-button / #panel-f-next-button /
+            #panel-f-improve-search-button / #panel-f-skip-button:
+            acoes "download"/"next"/"improve"/"skip" via
+            pywebview.api.submit_review_response(...).
+      -->
+      <section
+        id="panel-f"
+        class="panel panel--review is-hidden"
+        aria-labelledby="panel-f-heading"
+      >
+        <h2 id="panel-f-heading" class="panel__heading">Revisao de candidato</h2>
+
+        <p id="panel-f-track-title" class="review-panel__track-title"></p>
+        <p id="panel-f-candidate-position" class="review-panel__position"></p>
+
+        <dl class="review-panel__details">
+          <div class="review-panel__detail-row">
+            <dt>Titulo</dt>
+            <dd id="panel-f-candidate-title"></dd>
+          </div>
+          <div class="review-panel__detail-row">
+            <dt>URL</dt>
+            <dd><input type="text" readonly id="panel-f-candidate-url" class="review-panel__url-input" /></dd>
+          </div>
+          <div class="review-panel__detail-row">
+            <dt>Canal</dt>
+            <dd id="panel-f-candidate-channel"></dd>
+          </div>
+          <div class="review-panel__detail-row">
+            <dt>Duracao</dt>
+            <dd id="panel-f-candidate-duration"></dd>
+          </div>
+          <div class="review-panel__detail-row">
+            <dt>Score</dt>
+            <dd id="panel-f-candidate-score"></dd>
+          </div>
+        </dl>
+
+        <div class="review-panel__reasons">
+          <h3 class="review-panel__reasons-heading">Motivos do score</h3>
+          <ul id="panel-f-reasons-list" class="review-panel__reasons-list"></ul>
+        </div>
+
+        <!--
+          4 botoes (agents/spec.md Secao 9) - NUNCA um botao de Abortar
+          (BR-005). "Melhorar Busca" habilitado via JS em initReviewPanel()
+          (task-013); botao comeca desabilitado no HTML para degradacao
+          graceful caso o JS nao carregue.
+        -->
+        <div class="review-panel__actions">
+          <button type="button" id="panel-f-confirm-button" class="button button--primary">
+            Confirmar
+          </button>
+          <button type="button" id="panel-f-next-button" class="button button--secondary">
+            Proximo
+          </button>
+          <button
+            type="button"
+            id="panel-f-improve-search-button"
+            class="button button--secondary"
+            disabled
+          >
+            Melhorar Busca
+          </button>
+          <button type="button" id="panel-f-skip-button" class="button button--secondary">
+            Pular
+          </button>
+        </div>
+      </section>
+      </aside><!-- /.app-shell__aside -->
     </main>
   </div>
 
@@ -493,5 +623,8 @@
   <script type="module" src="js/review-panel.js"></script>
   <script type="module" src="js/overwrite-modal.js"></script>
   <script type="module" src="js/tabs.js"></script>
+  <script type="module" src="js/manual-download.js"></script>
+  <script type="module" src="js/manual-progress-table.js"></script>
+  <script type="module" src="js/manual-summary-panel.js"></script>
 </body>
 </html>

@@ -40,6 +40,7 @@ import webview
 from play_downloader.domain.entities.review_action import ReviewAction
 from play_downloader.ui.api.automated_download_api import AutomatedDownloadApi
 from play_downloader.ui.api.manual_download_api import ManualDownloadApi
+from play_downloader.ui.api.review_playlist_api import ReviewPlaylistApi
 
 if TYPE_CHECKING:
     from play_downloader.ui.api.webview_download_reporter import WebviewDownloadReporter
@@ -62,10 +63,12 @@ class AppApi:
         window_provider: Callable[[], webview.Window],
         automated: AutomatedDownloadApi,
         manual: ManualDownloadApi,
+        review: ReviewPlaylistApi,
     ) -> None:
         self._window_provider = window_provider
         self._automated = automated
         self._manual = manual
+        self._review = review
         self._paused_for_improve_search: WebviewDownloadReporter | None = None
 
     # --- Delegações ao AutomatedDownloadApi (nomes originais — compat Sprint 1) ---
@@ -109,6 +112,16 @@ class AppApi:
     def manual_abort(self) -> None:
         """Delega para `ManualDownloadApi.abort()`."""
         self._manual.abort()
+
+    # --- Delegações ao ReviewPlaylistApi (prefixo review_) ---
+
+    def review_start(self, form_data: dict) -> None:
+        """Delega para `ReviewPlaylistApi.start_review(form_data)`.
+
+        Nome `review_start` segue o padrão `{feature}_{action}` — consistente
+        com `manual_start_download` e `manual_abort`.
+        """
+        self._review.start_review(form_data)
 
     # --- Roteamento de decisões (Q-01) ---
 

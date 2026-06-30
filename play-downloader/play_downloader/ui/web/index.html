@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/shell.css" />
   <link rel="stylesheet" href="css/automated-download.css" />
   <link rel="stylesheet" href="css/manual-download.css" />
+  <link rel="stylesheet" href="css/review-playlist.css" />
   <link rel="stylesheet" href="css/review-panel.css" />
   <link rel="stylesheet" href="css/overwrite-modal.css" />
 </head>
@@ -481,8 +482,12 @@
       </section>
 
       <!--
-        Secao "Revisar Playlist" - placeholder "em desenvolvimento" com o
-        mesmo tratamento visual de Download Manual (ver comentario acima).
+        Secao "Revisar Playlist" - compara o YAML de playlist com os arquivos
+        de audio presentes no diretorio de destino, listando as faixas faltantes.
+        Navegacao entre abas feita por js/tabs.js, puramente client-side.
+        Bridge JS<->Python implementada por js/review-playlist.js (task-007),
+        que chama pywebview.api.review_start() e ouve os eventos
+        playDownloader:reviewStarted/reviewFinished/reviewError.
       -->
       <section
         class="tab-panel"
@@ -492,12 +497,120 @@
         aria-labelledby="tab-review-playlist"
         hidden
       >
-        <div class="placeholder-panel" role="status">
-          <span class="placeholder-panel__badge" aria-hidden="true">🚧</span>
-          <p class="placeholder-panel__text">
-            Revisar Playlist - esta funcionalidade ainda esta em desenvolvimento.
-          </p>
-        </div>
+        <div class="review-playlist-layout">
+          <div class="review-playlist-layout__main">
+
+            <!--
+              Painel B da aba Revisar Playlist: selecao do YAML de playlist
+              e do diretorio de destino. Os botoes "Selecionar" reutilizam
+              pywebview.api.choose_yaml_file() e pywebview.api.choose_output_dir()
+              ja expostos pelo AppApi (Sprint 1). O botao "Revisar" comeca
+              disabled — o JS (task-007) o habilita via syncStartButtonState()
+              apos ambos os campos serem preenchidos.
+            -->
+            <section
+              id="review-panel-b"
+              class="panel panel--source"
+              aria-labelledby="review-panel-b-heading"
+            >
+              <h2 id="review-panel-b-heading" class="panel__heading">Playlist e destino</h2>
+
+              <div class="form-field">
+                <label class="form-field__label" for="review-yaml-path-input">
+                  Arquivo YAML da playlist
+                </label>
+                <div class="form-field__row">
+                  <input
+                    type="text"
+                    id="review-yaml-path-input"
+                    class="form-field__input"
+                    name="review-yaml-path"
+                    placeholder="Nenhum arquivo selecionado"
+                    readonly
+                  />
+                  <button
+                    type="button"
+                    id="review-choose-yaml-button"
+                    class="button button--secondary"
+                  >
+                    Selecionar
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="form-field__label" for="review-output-dir-input">
+                  Diretório de destino
+                </label>
+                <div class="form-field__row">
+                  <input
+                    type="text"
+                    id="review-output-dir-input"
+                    class="form-field__input"
+                    name="review-output-dir"
+                    placeholder="Nenhum diretório selecionado"
+                    readonly
+                  />
+                  <button
+                    type="button"
+                    id="review-choose-output-dir-button"
+                    class="button button--secondary"
+                  >
+                    Selecionar
+                  </button>
+                </div>
+              </div>
+
+              <div class="review-panel-b__actions">
+                <button
+                  type="button"
+                  id="review-start-button"
+                  class="button button--primary"
+                  disabled
+                >
+                  Revisar
+                </button>
+              </div>
+
+              <!-- Mensagem de erro inline — oculta por padrao, exibida pelo JS ao receber reviewError. -->
+              <p id="review-panel-b-error" class="panel__error is-hidden" role="alert"></p>
+            </section>
+
+            <!--
+              Painel de resultado: oculto por padrao, revelado pelo JS na
+              primeira revisao. Estados alternaveis via is-hidden:
+                - review-result-loading: "Calculando..." durante a execucao
+                - review-result-empty: "Nenhuma faixa faltante." se nao ha pendencias
+                - review-result-table: tabela de faixas faltantes (Posicao/Titulo/Artistas)
+            -->
+            <section
+              id="review-result-panel"
+              class="panel is-hidden"
+              aria-labelledby="review-result-heading"
+            >
+              <h2 id="review-result-heading" class="panel__heading">Faixas faltantes</h2>
+
+              <!-- Estado Loading: exibido enquanto o backend processa. -->
+              <p id="review-result-loading" class="panel__placeholder is-hidden">Calculando...</p>
+
+              <!-- Estado Empty: todas as faixas do YAML foram encontradas no diretorio. -->
+              <p id="review-result-empty" class="panel__placeholder is-hidden">Nenhuma faixa faltante.</p>
+
+              <!-- Estado com dados: tabela de faixas nao encontradas no diretorio. -->
+              <table id="review-result-table" class="tracks-table is-hidden">
+                <thead>
+                  <tr>
+                    <th scope="col">Posição</th>
+                    <th scope="col">Título</th>
+                    <th scope="col">Artistas</th>
+                  </tr>
+                </thead>
+                <tbody id="review-result-tbody"></tbody>
+              </table>
+            </section>
+
+          </div><!-- /.review-playlist-layout__main -->
+        </div><!-- /.review-playlist-layout -->
       </section>
 
       </div><!-- /.app-shell__panels -->
@@ -626,5 +739,6 @@
   <script type="module" src="js/manual-download.js"></script>
   <script type="module" src="js/manual-progress-table.js"></script>
   <script type="module" src="js/manual-summary-panel.js"></script>
+  <script type="module" src="js/review-playlist.js"></script>
 </body>
 </html>

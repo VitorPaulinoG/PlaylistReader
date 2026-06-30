@@ -278,14 +278,6 @@
   min-width: 0;
 }
 
-.automated-download-layout__aside {
-  flex: 0 0 22rem;
-  max-height: calc(100vh - 5rem);
-  overflow-y: auto;
-  position: sticky;
-  top: var(--spacing-lg);
-}
-
 /* --- Painel E: grid de contadores --- */
 
 .summary-grid {

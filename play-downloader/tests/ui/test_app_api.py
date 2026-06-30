@@ -44,17 +44,20 @@ def _make_api(
     Retorna `(api, window, automated_mock, manual_mock)`.
     Os mocks de `_automated` e `_manual` têm `active_reporter` configurado
     como `None` por padrão — altere conforme o cenário do teste.
+    O mock de `_review` fica acessível via `api._review`.
     """
     window = window if window is not None else MagicMock()
     automated = MagicMock()
     automated.active_reporter = None
     manual = MagicMock()
     manual.active_reporter = None
+    review = MagicMock()
 
     api = AppApi(
         window_provider=lambda: window,
         automated=automated,
         manual=manual,
+        review=review,
     )
     return api, window, automated, manual
 
@@ -359,6 +362,53 @@ def test_notify_manual_download_complete_second_call_is_noop() -> None:
     api.notify_manual_download_complete()  # segunda — deve ser no-op
 
     reporter_mock.submit_review_response.assert_called_once_with(ReviewAction.NEXT)
+
+
+# --- Delegações ao ReviewPlaylistApi (prefixo review_) ---
+
+
+def test_review_start_delegates_to_review_start_review() -> None:
+    """review_start(form_data) deve delegar para _review.start_review(form_data)
+    com os mesmos dados, exatamente uma vez."""
+    api, _, _, _ = _make_api()
+    form_data = {"yaml_path": "/home/user/playlist.yaml", "output_dir": "/home/user/Music"}
+
+    api.review_start(form_data)
+
+    api._review.start_review.assert_called_once_with(form_data)
+
+
+def test_review_start_passes_form_data_unchanged() -> None:
+    """review_start deve repassar form_data sem modificar nenhuma chave ou valor."""
+    api, _, _, _ = _make_api()
+    form_data = {"yaml_path": "/tmp/my.yaml", "output_dir": "/tmp/output"}
+
+    api.review_start(form_data)
+
+    call_args = api._review.start_review.call_args
+    assert call_args[0][0] is form_data
+
+
+def test_review_start_does_not_call_automated_or_manual() -> None:
+    """review_start NÃO deve chamar nenhum método de _automated nem de _manual."""
+    api, _, automated, manual = _make_api()
+    form_data = {"yaml_path": "/a.yaml", "output_dir": "/dir"}
+
+    api.review_start(form_data)
+
+    automated.start_review.assert_not_called()
+    automated.start_download.assert_not_called()
+    manual.start_download.assert_not_called()
+
+
+def test_review_start_with_empty_form_data_delegates_without_raising() -> None:
+    """review_start com form_data vazio deve delegar sem levantar exceção
+    (a validação de campos é responsabilidade de ReviewPlaylistApi, não de AppApi)."""
+    api, _, _, _ = _make_api()
+
+    api.review_start({})
+
+    api._review.start_review.assert_called_once_with({})
 
 
 # --- Integração leve: trigger_improve_search + notify_manual_download_complete ---

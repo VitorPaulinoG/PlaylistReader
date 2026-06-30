@@ -10,6 +10,7 @@ export default defineConfig({
       include: [
         'play_downloader/ui/web/js/manual-download.js',
         'play_downloader/ui/web/js/review-panel.js',
+        'play_downloader/ui/web/js/review-playlist.js',
       ],
       reporter: ['text', 'json'],
       thresholds: {

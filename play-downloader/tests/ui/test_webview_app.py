@@ -37,6 +37,7 @@ from play_downloader.ui import webview_app
 from play_downloader.ui.api.app_api import AppApi
 from play_downloader.ui.api.automated_download_api import AutomatedDownloadApi
 from play_downloader.ui.api.manual_download_api import ManualDownloadApi
+from play_downloader.ui.api.review_playlist_api import ReviewPlaylistApi
 
 
 def test_create_window_calls_webview_create_window_with_index_html_url() -> None:
@@ -174,3 +175,44 @@ def test_index_html_path_constant_is_resolved_relative_to_module_file() -> None:
     expected_path = Path(webview_app.__file__).resolve().parent / "web" / "index.html"
 
     assert webview_app._INDEX_HTML_PATH == expected_path
+
+
+def test_create_window_js_api_review_is_review_playlist_api() -> None:
+    """`AppApi._review` é uma instância real de `ReviewPlaylistApi` (Sprint 3,
+    task-005) — injetada como `review=` no construtor de `AppApi`."""
+    with patch.object(webview_app.webview, "create_window") as mock_create_window:
+        mock_create_window.return_value = MagicMock()
+
+        webview_app.create_window()
+
+        _, kwargs = mock_create_window.call_args
+        assert isinstance(kwargs["js_api"]._review, ReviewPlaylistApi)
+
+
+def test_create_window_review_api_shares_parser_with_automated_api() -> None:
+    """`ReviewPlaylistApi` recebe o mesmo `playlist_parser` instanciado para
+    `AutomatedDownloadApi` — sem instanciar um segundo `YamlPlaylistParser`
+    (task-005, technicalNotes: compartilhamento do parser)."""
+    with patch.object(webview_app.webview, "create_window") as mock_create_window:
+        mock_create_window.return_value = MagicMock()
+
+        webview_app.create_window()
+
+        _, kwargs = mock_create_window.call_args
+        app_api = kwargs["js_api"]
+        automated_parser = app_api._automated._parser
+        review_parser = app_api._review._parser
+        assert automated_parser is review_parser
+
+
+def test_create_window_review_api_has_start_review_method() -> None:
+    """`AppApi._review` expõe o método `start_review`, confirmando que é uma
+    instância real de `ReviewPlaylistApi` com o contrato correto."""
+    with patch.object(webview_app.webview, "create_window") as mock_create_window:
+        mock_create_window.return_value = MagicMock()
+
+        webview_app.create_window()
+
+        _, kwargs = mock_create_window.call_args
+        review = kwargs["js_api"]._review
+        assert callable(getattr(review, "start_review", None))

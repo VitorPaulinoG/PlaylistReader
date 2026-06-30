@@ -64,6 +64,7 @@ from play_downloader.infrastructure.writers.unresolved_tracks_writer import (
 from play_downloader.ui.api.app_api import AppApi
 from play_downloader.ui.api.automated_download_api import AutomatedDownloadApi
 from play_downloader.ui.api.manual_download_api import ManualDownloadApi
+from play_downloader.ui.api.review_playlist_api import ReviewPlaylistApi
 
 _WINDOW_TITLE = "play-downloader"
 
@@ -129,13 +130,22 @@ def create_window() -> webview.Window:
         search_provider=search_provider,
     )
 
+    # ReviewPlaylistApi recebe o mesmo playlist_parser já instanciado acima e
+    # compartilhado com AutomatedDownloadApi — sem instanciar um segundo
+    # YamlPlaylistParser (Sprint 3, task-005).
+    review_api = ReviewPlaylistApi(
+        window_provider=lambda: window_holder["window"],
+        parser=playlist_parser,
+    )
+
     # AppApi é o único objeto registrado como js_api= (Sprint 2). Agrega
-    # AutomatedDownloadApi e ManualDownloadApi com delegação plana (Q-01) e
-    # mecanismo de handoff "Melhorar Busca" (Q-02).
+    # AutomatedDownloadApi, ManualDownloadApi e ReviewPlaylistApi com delegação
+    # plana (Q-01) e mecanismo de handoff "Melhorar Busca" (Q-02).
     app_api = AppApi(
         window_provider=lambda: window_holder["window"],
         automated=automated_api,
         manual=manual_api,
+        review=review_api,
     )
 
     window = webview.create_window(
